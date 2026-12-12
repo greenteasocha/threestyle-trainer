@@ -12,11 +12,12 @@
 | パス | 中身 |
 |---|---|
 | `src/index.html` | 画面と動き（コーナー版・エッジ版共通。`/*KIND*/` で切り替え） |
+| `src/top.html` | トップページ（コーナーとエッジを選ぶ。練習した回数も出す） |
 | `src/cube.js` | キューブの論理モデル（26 ピースの位置と回転、センターも追う） |
 | `src/trainer.js` | 出題の組と手順・記法（記法の展開、手順表との動きの照合） |
 | `data/` | 手順表。[bld_simulator](https://github.com/greenteasocha/bld_simulator) の resources からの写し（出どころは `data/SOURCE.md`） |
 | `scripts/sync_tables.py` | bld_simulator から `data/` を取り込み直す |
-| `build.py` | `dist/corner.html` と `dist/edge.html` を作る（1 ファイルで完結、three.js r128 だけ CDN） |
+| `build.py` | `dist/index.html`（トップ）、`dist/corner.html`、`dist/edge.html` を作る（1 ファイルで完結、three.js r128 だけ CDN） |
 | `archive/` | 答え合わせ（色入力で間違えた手を探す）があった頃の版 |
 
 ## 使い方

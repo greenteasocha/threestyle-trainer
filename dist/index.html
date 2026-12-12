@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1c20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>3-style 練習</title>
+<style>
+:root{--bg:#1b1c20;--panel:#2a2c31;--ink:#f4f5f7;--mut:#9a9ea8;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif}
+main{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 40px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+h1{margin:0;font-size:28px;font-weight:800}
+.lead{margin:6px 0 28px;color:var(--mut);font-size:15px}
+.card{display:flex;align-items:center;gap:16px;min-height:96px;padding:18px;margin-bottom:12px;border-radius:18px;background:var(--panel);color:inherit;text-decoration:none}
+.card:active{transform:scale(.98)}
+.card:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.card .t{flex:1}
+.card b{display:block;font-size:20px;font-weight:800;color:var(--ink)}
+.card span{color:var(--mut);font-size:14px}
+.card svg{flex:none;color:var(--mut)}
+.sw{flex:none;display:flex;gap:4px;width:62px}
+.sw i{width:18px;height:18px;border-radius:5px}
+</style>
+</head>
+<body>
+<main>
+  <h1>3-style 練習</h1>
+  <p class="lead">バッファから 2 つのターゲットへの手順を思い出す練習</p>
+  <a class="card" href="/corner">
+    <span class="sw" aria-hidden="true"><i style="background:#f3f3ee"></i><i style="background:#009b48"></i><i style="background:#c41e3a"></i></span>
+    <span class="t"><b>コーナー</b><span>バッファ UFR・378 組<span id="sc"></span></span></span>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+  </a>
+  <a class="card" href="/edge">
+    <span class="sw" aria-hidden="true"><i style="background:#f3f3ee"></i><i style="background:#009b48"></i></span>
+    <span class="t"><b>エッジ</b><span>バッファ UF・440 組<span id="se"></span></span></span>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+  </a>
+</main>
+<script>
+// 練習ページと同じ場所（オリジン）に保存された成績から、練習した回数を出す
+for (const [id, key] of [['sc', 'cd-stats'], ['se', 'cde-stats']]) {
+  try {
+    const st = JSON.parse(localStorage.getItem(key) || '{}'); let n = 0, miss = 0;
+    for (const k in st) { n += st[k].n || 0; miss += st[k].miss || 0; }
+    if (n) document.getElementById(id).textContent = `・これまで ${n} 回（わからない ${miss}）`;
+  } catch {}
+}
+</script>
+</body>
+</html>

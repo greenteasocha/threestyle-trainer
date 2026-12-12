@@ -1,4 +1,5 @@
-"""src/ と data/ から公開用の 2 ページを作る。
+"""src/ と data/ から公開用のページを作る。
+  dist/index.html  … トップ（コーナーとエッジを選ぶ）
   dist/corner.html … コーナー（バッファ UFR）
   dist/edge.html   … エッジ（バッファ UF）
 どちらも 1 ファイルで完結する（three.js だけ CDN から読む）。"""
@@ -18,3 +19,5 @@ out = here / 'dist'; out.mkdir(exist_ok=True)
 for kind, title in [('corner', 'コーナー練習'), ('edge', 'エッジ練習')]:
     (out / f'{kind}.html').write_text(page.replace('/*KIND*/', kind).replace('/*TITLE*/', title), encoding='utf-8')
     print(f'dist/{kind}.html')
+(out / 'index.html').write_text(read('src/top.html'), encoding='utf-8')
+print('dist/index.html')
