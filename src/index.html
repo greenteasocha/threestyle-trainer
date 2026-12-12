@@ -89,6 +89,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div class="hd">
       <span class="t"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>手順</span>
       <button id="bDemo" aria-label="見本を回す"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+      <button id="bRestart" aria-label="手順を最初に戻す"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
       <button id="bView2" aria-label="視点リセット"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg></button>
       <button id="bAlgClose" aria-label="手順を閉じる"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     </div>
@@ -287,6 +288,10 @@ $('bView').onclick=resetView;$('bView2').onclick=resetView;
 let resume=null,playId=0;
 const setDemoBtn=p=>$('bDemo').setAttribute('aria-label',p?'続きを回す':'見本を回す');
 function stopPause(){if(!resume)return;const r=resume;resume=null;playId++;busy=false;$('ps').hidden=true;setDemoBtn(false);r()}
+let animP=null;
+// 再生をやめて、回す前（出題の状態）に戻す。▶ を押すまで回さない
+async function resetDemo(){playId++;if(resume){const r=resume;resume=null;r()}if(animP)await animP;animP=null;
+  busy=false;$('ps').hidden=true;setDemoBtn(false);$('chips').textContent='';if(cur)showCase()}
 async function playSeq(seq,bad,pauseAt){if(busy)return;busy=true;const id=++playId;S=solved();sync();clearMarks();
   const ms=parse(seq).moves,cls=j=>'chip'+(j<pauseAt?' su':'')+(j===bad?' bad':'');
   $('chips').innerHTML=ms.map((m,i)=>`<span class="${cls(i)}">${esc(m.t)}</span>`).join('');
@@ -294,8 +299,9 @@ async function playSeq(seq,bad,pauseAt){if(busy)return;busy=true;const id=++play
   for(let k=0;k<ms.length;k++){
     if(k===pauseAt&&k>0){chips.forEach((c,j)=>c.className=cls(j)+(j<k?' done':''));$('ps').hidden=false;setDemoBtn(true);
       await new Promise(r=>resume=r);if(id!==playId)return;$('ps').hidden=true;setDemoBtn(false)}
-    chips.forEach((c,j)=>c.className=cls(j)+(j===k?' now':j<k?' done':''));await animMove(ms[k],240);if(id!==playId)return}
+    chips.forEach((c,j)=>c.className=cls(j)+(j===k?' now':j<k?' done':''));animP=animMove(ms[k],240);await animP;animP=null;if(id!==playId)return}
   chips.forEach((c,j)=>c.className=cls(j)+' done');busy=false}
+$('bRestart').onclick=()=>{resetDemo()};
 $('bDemo').onclick=()=>{if(resume){const r=resume;resume=null;r();return}if(!cur)return;const d=demoOf(cur);playSeq(d.toks.join(' '),-1,d.setup)};
 
 document.addEventListener('keydown',e=>{if(!$('set').hidden)return;const k=e.key.toLowerCase();if(k===' '){e.preventDefault();$('bOk').click()}else if(k==='x')$('bNg').click();else if(k==='n')$('bNext').click();else if(k==='a')(($('alg').hidden)?$('bAlg'):$('bAlgClose')).click()});
