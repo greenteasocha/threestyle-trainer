@@ -134,7 +134,6 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <div class="grp"><h3>上の面の色</h3><div class="cols" id="setU"></div></div>
     <div class="grp"><h3>手前の面の色</h3><div class="cols" id="setF"></div></div>
     <div class="now"><b id="setNow"></b><div class="rest" id="setRest"></div></div>
-    <button class="sbtn" id="bSetReset" style="margin-top:14px">緑上・橙前に戻す</button>
   </div>
 </div>
 
@@ -220,7 +219,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const RAW={W:'#f3f3ee',Y:'#ffd500',G:'#009b48',B:'#0b4fc4',R:'#c41e3a',O:'#ff6a13'};
 const RAWJP={W:'白',Y:'黄',G:'緑',B:'青',R:'赤',O:'橙'};
 // 持ち方（基準面）：上と手前の色。3D・出題の色見本・ラベルの色はすべてここから決まる（保存キー cd-hold）
-let HOLD=(()=>{try{const h=JSON.parse(localStorage.getItem('cd-hold'));if(h&&h.U&&h.F)return h}catch{}return{U:'G',F:'O'}})();
+let HOLD=(()=>{try{const h=JSON.parse(localStorage.getItem('cd-hold'));if(h&&h.U&&h.F)return h}catch{}return{U:'W',F:'G'}})();
 const CV={W:[0,1,0],Y:[0,-1,0],G:[0,0,1],B:[0,0,-1],R:[1,0,0],O:[-1,0,0]};
 const FACE_OF={W:'U',Y:'D',G:'F',B:'B',R:'R',O:'L'};
 const COL={},JP={};let FC={},PAL=[];
@@ -348,7 +347,6 @@ function setHold(h){if(busy)return;applyHold(h);store.set('cd-hold',h);drawSet()
 $('setU').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const u=b.dataset.c;let f=HOLD.F;
   if(sameAxis(u,f))f=Object.keys(RAW).find(c=>!sameAxis(c,u));setHold({U:u,F:f})});
 $('setF').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||b.disabled)return;setHold({U:HOLD.U,F:b.dataset.c})});
-$('bSetReset').onclick=()=>setHold({U:'G',F:'O'});
 $('bSet').onclick=()=>{drawSet();$('set').hidden=false};
 $('bSetClose').onclick=()=>{$('set').hidden=true};
 
