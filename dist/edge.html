@@ -329,13 +329,13 @@ function renderAlg(){const sp=cur&&cur.notation?setupOf(cur.notation):null,d=cur
   $('nt').innerHTML=!cur?'':sp?`<span class="su">${esc(fmtNt(sp.a))}</span> : ${esc(fmtNt(sp.b))}`:esc(fmtNt(cur.notation||cur.alg));
   $('ex').innerHTML=!cur||!cur.notation?'':d.setup?`<span class="su">${esc(d.toks.slice(0,d.setup).join(' '))}</span>　${esc(d.toks.slice(d.setup).join(' '))}`:esc(d.toks.join(' '));
   const open=showAlg||failedNow;$('alg').hidden=!open;$('tools').hidden=open;$('bAlg').setAttribute('aria-expanded',open);if(!busy)$('chips').textContent=''}
-function next(){stopPause();if(busy)return;cur=pick();seen++;failedNow=false;$('count').textContent=`${seen} / ${CASES.length}`;
+function next(){cur=pick();seen++;failedNow=false;$('count').textContent=`${seen} / ${CASES.length}`;
   renderQ();renderAlg();showCase();$('bOk').disabled=$('bNg').disabled=false;t0=performance.now();timerOn=true}
 function tick(){if(timerOn){const s=(performance.now()-t0)/1000;$('timer').innerHTML=`<b>${Math.floor(s)}</b><span>.${Math.floor(s*10)%10} 秒</span>`}requestAnimationFrame(tick)}tick();
 function record(ok){const k=key(cur),s=stats[k]||{n:0,miss:0,times:[]};s.n++;if(!ok)s.miss++;if(ok)s.times=[...s.times,+((performance.now()-t0)/1000).toFixed(2)].slice(-5);stats[k]=s;store.set(SK+'stats',stats);timerOn=false}
-$('bNext').onclick=next;
-$('bOk').onclick=()=>{stopPause();if(!cur||$('bOk').disabled||busy)return;record(true);$('bOk').disabled=$('bNg').disabled=true;setTimeout(next,280)};
-$('bNg').onclick=()=>{stopPause();if(!cur||$('bNg').disabled||busy)return;record(false);$('bOk').disabled=$('bNg').disabled=true;setTimeout(next,280)};
+$('bNext').onclick=async()=>{await resetDemo();next()};
+$('bOk').onclick=async()=>{if(!cur||$('bOk').disabled)return;$('bOk').disabled=$('bNg').disabled=true;record(true);await resetDemo();setTimeout(next,280)};
+$('bNg').onclick=async()=>{if(!cur||$('bNg').disabled)return;$('bOk').disabled=$('bNg').disabled=true;record(false);await resetDemo();setTimeout(next,280)};
 // 手順の開閉はブラウザに保存して次の問題にも引き継ぐ
 $('bAlg').onclick=()=>{showAlg=true;store.set(SK+'showalg',true);renderAlg()};
 $('bAlgClose').onclick=()=>{showAlg=false;failedNow=false;store.set(SK+'showalg',false);renderAlg()};
@@ -358,7 +358,6 @@ $('bView').onclick=resetView;$('bView2').onclick=resetView;
 // 手順を 3D で回す。pauseAt 手回したところで止め、▶ で続きを回す（bad 番目の手を赤く）
 let resume=null,playId=0;
 const setDemoBtn=p=>$('bDemo').setAttribute('aria-label',p?'続きを回す':'見本を回す');
-function stopPause(){if(!resume)return;const r=resume;resume=null;playId++;busy=false;$('ps').hidden=true;setDemoBtn(false);r()}
 let animP=null;
 // 再生をやめて、回す前（出題の状態）に戻す。▶ を押すまで回さない
 async function resetDemo(){playId++;if(resume){const r=resume;resume=null;r()}if(animP)await animP;animP=null;
