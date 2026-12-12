@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1c20">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>/*TITLE*/</title>
+<style>
+/* VOICE: 練習道具。暗い画面に、出題・タイマー・キューブ・3 つの大きなボタンだけ
+   IDEA: 手のひらに収まる練習カード。片手の親指で「できた／失敗／次へ」
+   PICTURE: 画面中央の 3D キューブ。バッファと 2 つのターゲットだけ色が付く
+   COLOUR and TYPE: 墨色の地、キューブの 6 色、緑と赤のボタン / OS の標準フォント
+   LAYOUT: 上から進捗・出題・タイマー・キューブ・手順と視点・3 つのボタン。幅 480px で中央寄せ */
+:root{--bg:#1b1c20;--panel:#2a2c31;--panel2:#33363c;--ink:#f4f5f7;--mut:#9a9ea8;--line:#3a3d44;--ok:#1f9d55;--ng:#e5484d;--gray:#3b3e45;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-user-select:none;user-select:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 14px)}
+.bar{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.count{font-weight:700;font-size:17px;letter-spacing:.01em}
+.icon{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;margin-right:-8px}
+.q{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;font-size:clamp(24px,7vw,30px);letter-spacing:.01em;margin-top:6px}
+.q .ar{color:var(--ink);font-weight:700}
+.q .sw{display:inline-block;width:.78em;height:.78em;border-radius:5px;vertical-align:-.08em;margin-right:4px}
+.q .buf{color:var(--ink)}
+.timer{text-align:center;font-weight:800;margin-top:4px;line-height:1.1;font-variant-numeric:tabular-nums}
+.timer b{font-size:clamp(34px,10vw,42px)}
+.timer span{font-size:clamp(20px,6vw,24px)}
+</style>
+<div class="app" id="app">
+  <header class="bar">
+    <span class="count" id="count">0 / 0</span>
+    <button class="icon" id="bSet" aria-label="設定"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+  <div class="q" id="q" aria-live="polite">読み込み中…</div>
+  <div class="timer" id="timer"><b>0</b><span>.0 秒</span></div>
+
+<style>
+.stage{position:relative;flex:1;min-height:200px;margin:4px -16px 0;touch-action:none;-webkit-user-select:none;user-select:none}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.lbls{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;color:#111;background:#fff;box-shadow:0 2px 10px #0009}
+.lbl.buf{background:#111318;color:#fff;border:1.5px solid #ffffffcc}
+.lbl.hid{opacity:.7;border:1.5px dashed #111;box-shadow:none}
+.lbl.buf.hid{border-color:#fff}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#000c;color:#fff;font-size:14px;padding:8px 14px;border-radius:999px;pointer-events:none;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+</style>
+  <div class="stage" id="stage"><div class="lbls" id="lbls"></div><div class="toast" id="toast"></div></div>
+
+<style>
+.tools{display:flex;gap:12px;margin-top:8px;position:relative}
+.pill{flex:1;min-height:48px;border-radius:14px;background:var(--panel);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:16px}
+.pill svg{flex:none}
+.alg{margin-top:8px;background:var(--panel);border-radius:16px;padding:6px 8px 14px}
+.alg .hd{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px}
+.alg .hd .t{display:flex;align-items:center;gap:8px;font-weight:700;flex:1}
+.alg .hd button{width:44px;height:44px;display:grid;place-items:center;border-radius:10px}
+.nt{text-align:center;font-weight:800;font-size:clamp(22px,6.6vw,28px);letter-spacing:.01em;padding:6px 8px 0;overflow-wrap:anywhere;font-family:inherit}
+.ex{text-align:center;color:var(--mut);font-size:13px;margin-top:4px;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:8px}
+.chip{font:700 14px/1 ui-monospace,Menlo,Consolas,monospace;padding:6px 8px;border-radius:7px;background:#ffffff12;color:#cfd3da}
+.su{color:#7cc4ff}
+.chip.su{color:#7cc4ff;background:#7cc4ff1f}
+.ps{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;font-size:14px;color:#7cc4ff;font-weight:700}
+.chip.now{background:#fff;color:#111}.chip.done{color:#7d8390}.chip.bad{background:var(--ng);color:#fff}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.act{min-height:78px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-weight:800;font-size:17px;color:#fff}
+.act.ok{background:var(--ok)}.act.ng{background:var(--ng)}.act.nx{background:var(--gray)}
+.act:active{transform:scale(.97)}
+.act:disabled{opacity:.45}
+</style>
+  <div class="tools" id="tools">
+    <button class="pill" id="bAlg" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>手順<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button class="pill" id="bView"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>視点リセット</button>
+  </div>
+  <section class="alg" id="alg" hidden>
+    <div class="hd">
+      <span class="t"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>手順</span>
+      <button id="bDemo" aria-label="見本を回す"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>
+      <button id="bView2" aria-label="視点リセット"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+      <button id="bAlgClose" aria-label="手順を閉じる"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    </div>
+    <div class="nt" id="nt"></div>
+    <div class="ex mono" id="ex"></div>
+    <div class="chips" id="chips"></div>
+    <div class="ps" id="ps" hidden>セットアップまで回しました。▶ で続きを回す</div>
+  </section>
+  <nav class="acts" aria-label="操作">
+    <button class="act ok" id="bOk" disabled><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>わかる</button>
+    <button class="act ng" id="bNg" disabled><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>わからない</button>
+    <button class="act nx" id="bNext"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>次へ</button>
+  </nav>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
+.sheet .in{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 8px) 16px calc(env(safe-area-inset-bottom) + 20px)}
+.sheet h2{margin:0;font-size:20px}
+.shd{display:flex;align-items:center;gap:8px;min-height:48px}
+.shd h2{flex:1}
+.lead{color:var(--mut);font-size:14px;margin:4px 0 12px}
+.sbtn{min-height:44px;padding:0 14px;border-radius:12px;background:var(--panel);font-weight:700;font-size:14px}
+</style>
+
+<style>
+.grp{margin-top:18px}
+.grp h3{margin:0 0 8px;font-size:15px;color:var(--mut);font-weight:700}
+.cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.cols button{height:48px;border-radius:12px}
+.cols button[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}
+.cols button:disabled{opacity:.18;cursor:not-allowed}
+.now{margin-top:20px;background:var(--panel);border-radius:14px;padding:14px 16px}
+.now b{font-size:18px}
+.rest{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:14px;color:var(--mut)}
+.rest span{display:flex;align-items:center;gap:6px}
+.rest i{width:14px;height:14px;border-radius:4px;display:inline-block}
+</style>
+<div class="sheet" id="set" hidden role="dialog" aria-modal="true" aria-labelledby="setT">
+  <div class="in">
+    <div class="shd"><button class="icon" id="bSetClose" aria-label="閉じる" style="margin:0 0 0 -10px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2 id="setT">設定</h2></div>
+    <p class="lead">持ち方（基準面）：キューブをどの向きに持って練習するか。3D のキューブと出題の色見本がこの向きになります。</p>
+    <div class="grp"><h3>上の面の色</h3><div class="cols" id="setU"></div></div>
+    <div class="grp"><h3>手前の面の色</h3><div class="cols" id="setF"></div></div>
+    <div class="now"><b id="setNow"></b><div class="rest" id="setRest"></div></div>
+    <button class="sbtn" id="bSetReset" style="margin-top:14px">緑上・橙前に戻す</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/*CUBE*/
+/*TRAINER*/
+</script>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RAW={W:'#f3f3ee',Y:'#ffd500',G:'#009b48',B:'#0b4fc4',R:'#c41e3a',O:'#ff6a13'};
+const RAWJP={W:'白',Y:'黄',G:'緑',B:'青',R:'赤',O:'橙'};
+// 持ち方（基準面）：上と手前の色。3D・出題の色見本・ラベルの色はすべてここから決まる（保存キー cd-hold）
+let HOLD=(()=>{try{const h=JSON.parse(localStorage.getItem('cd-hold'));if(h&&h.U&&h.F)return h}catch{}return{U:'G',F:'O'}})();
+const CV={W:[0,1,0],Y:[0,-1,0],G:[0,0,1],B:[0,0,-1],R:[1,0,0],O:[-1,0,0]};
+const FACE_OF={W:'U',Y:'D',G:'F',B:'B',R:'R',O:'L'};
+const COL={},JP={};let FC={},PAL=[];
+const sameAxis=(a,b)=>CV[a].some((x,i)=>x&&CV[b][i]);
+function applyHold(h){HOLD=h;const u=CV[h.U],f=CV[h.F],r=[u[1]*f[2]-u[2]*f[1],u[2]*f[0]-u[0]*f[2],u[0]*f[1]-u[1]*f[0]],neg=v=>v.map(x=>-x);
+  const col=v=>Object.keys(CV).find(k=>CV[k].every((x,i)=>x===v[i]));FC={U:col(u),D:col(neg(u)),F:col(f),B:col(neg(f)),R:col(r),L:col(neg(r))};
+  // 内部モデルの色コード（W=U 面の色 …）→ 画面に出す色
+  for(const k in FACE_OF){COL[k]=RAW[FC[FACE_OF[k]]];JP[k]=RAWJP[FC[FACE_OF[k]]]}
+  PAL=Object.keys(RAW).map(c=>Object.keys(FACE_OF).find(k=>FC[FACE_OF[k]]===c))}
+applyHold(HOLD);
+const DIM='#3a3d45';
+const FACEJP={U:'上面',D:'下面',F:'前面',B:'奥',R:'右面',L:'左面'};
+const VIEWS=[['標準',35,26],['手前',0,12],['上',0,78],['右',90,12],['奥',180,14],['左',-90,12],['下',25,-62]];
+const CORNERS=['UBL','UBR','UFR','UFL','DBL','DBR','DFR','DFL'],EDGES=['BL','BR','FR','FL','UB','UR','UF','UL','DB','DR','DF','DL'];
+const CSTK=[['UBL','BUL','LUB'],['UBR','RUB','BUR'],['UFR','FUR','RUF'],['UFL','LUF','FUL'],['DBL','LDB','BDL'],['DBR','BDR','RDB'],['DFR','RDF','FDR'],['DFL','FDL','LDF']];
+const ESTK=[['BL','LB'],['BR','RB'],['FR','RF'],['FL','LF'],['UB','BU'],['UR','RU'],['UF','FU'],['UL','LU'],['DB','BD'],['DR','RD'],['DF','FD'],['DL','LD']];
+const $=id=>document.getElementById(id);
+const stage=$('stage'),lblLayer=$('lbls');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store={get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let toastT=0;const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1800)};
+
+// ---------- 3D ----------
+let S=solved();
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,100);
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio||1,2));stage.prepend(ren.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,.78));const dl=new THREE.DirectionalLight(0xffffff,.5);dl.position.set(4,8,6);scene.add(dl);const dl2=new THREE.DirectionalLight(0xffffff,.22);dl2.position.set(-5,-4,-6);scene.add(dl2);
+const root=new THREE.Group();scene.add(root);
+const boxG=new THREE.BoxGeometry(.97,.97,.97),boxM=new THREE.MeshLambertMaterial({color:0x0b0c10});
+const sh=new THREE.Shape(),w=.41,rr=.11;
+sh.moveTo(-w+rr,-w);sh.lineTo(w-rr,-w);sh.quadraticCurveTo(w,-w,w,-w+rr);sh.lineTo(w,w-rr);sh.quadraticCurveTo(w,w,w-rr,w);sh.lineTo(-w+rr,w);sh.quadraticCurveTo(-w,w,-w,w-rr);sh.lineTo(-w,-w+rr);sh.quadraticCurveTo(-w,-w,-w+rr,-w);
+const stG=new THREE.ShapeGeometry(sh,4);
+const meshes=S.map(c=>{const g=new THREE.Group();g.add(new THREE.Mesh(boxG,boxM));
+  g.userData.st=c.st.map(s=>{const mat=new THREE.MeshLambertMaterial({color:COL[s.c]});const m=new THREE.Mesh(stG,mat);
+    m.position.set(s.h[0]*.487,s.h[1]*.487,s.h[2]*.487);
+    if(s.h[2]===-1)m.rotation.y=Math.PI;else if(s.h[0])m.rotation.y=s.h[0]*Math.PI/2;else if(s.h[1])m.rotation.x=-s.h[1]*Math.PI/2;
+    g.add(m);return{c:s.c,mat,mesh:m}});root.add(g);return g});
+const M4=new THREE.Matrix4();
+function sync(){S.forEach((c,i)=>{const g=meshes[i],m=c.m;g.position.set(c.p[0],c.p[1],c.p[2]);M4.set(m[0][0],m[1][0],m[2][0],0,m[0][1],m[1][1],m[2][1],0,m[0][2],m[1][2],m[2][2],0,0,0,0,1);g.quaternion.setFromRotationMatrix(M4)})}
+function animMove(mv,dur){return new Promise(res=>{const idx=[];S.forEach((c,i)=>{if(inLayer(c,mv))idx.push(i)});
+  const D=reduce?0:dur*(mv.n===2?1.5:1);if(D<=0){applyMv(S,mv);sync();return res()}
+  const pv=new THREE.Group();root.add(pv);idx.forEach(i=>pv.attach(meshes[i]));
+  const ang=mv.s*mv.n*Math.PI/2,ax='xyz'[mv.a],t0=performance.now();
+  const step=t=>{const k=Math.min(1,(t-t0)/D);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;pv.rotation[ax]=ang*e;
+    if(k<1)requestAnimationFrame(step);else{idx.forEach(i=>root.attach(meshes[i]));root.remove(pv);applyMv(S,mv);sync();res()}};
+  requestAnimationFrame(step)})}
+let th=35,ph=26,tth=35,tph=26,drag=null;const vw=store.get('cd-view',null);if(vw){th=tth=vw[0];ph=tph=vw[1]}
+const saveView=()=>store.set('cd-view',[tth,tph]);
+ren.domElement.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};ren.domElement.setPointerCapture(e.pointerId)});
+ren.domElement.addEventListener('pointermove',e=>{if(!drag)return;tth-=(e.clientX-drag.x)*.45;tph=Math.max(-85,Math.min(85,tph+(e.clientY-drag.y)*.35));th=tth;ph=tph;drag={x:e.clientX,y:e.clientY}});
+const endDrag=()=>{if(drag){drag=null;saveView()}};
+ren.domElement.addEventListener('pointerup',endDrag);ren.domElement.addEventListener('pointercancel',endDrag);
+const fit=()=>{const W=stage.clientWidth,H=stage.clientHeight;ren.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()};
+const ro=new ResizeObserver(fit);ro.observe(stage);fit();
+let glow=[],labels=[];const V=new THREE.Vector3(),N=new THREE.Vector3(),D2=new THREE.Vector3(),Q=new THREE.Quaternion();
+function loop(t){th+=(tth-th)*.12;ph+=(tph-ph)*.12;
+  const W=stage.clientWidth,H=stage.clientHeight;
+  // キューブが領域に収まる距離（縦長・横長どちらでも）
+  const asp=W/Math.max(1,H),RAD=Math.max(10.2,10.2/Math.min(1,asp*1.05));
+  const a=th*Math.PI/180,b=ph*Math.PI/180;
+  cam.position.set(RAD*Math.cos(b)*Math.sin(a),RAD*Math.sin(b),RAD*Math.cos(b)*Math.cos(a));
+  // 縦長の画面ではキューブを少し上に寄せて、出題との間を詰める
+  const lift=Math.min(1.3,Math.max(0,(H/Math.max(1,W)-1.05)*1.4));cam.lookAt(0,-lift,0);
+  const g=reduce?.2:.1+.12*Math.sin(t/230);glow.forEach(m=>m.emissive.setRGB(g,g,g));
+  labels.forEach(l=>{l.obj.getWorldPosition(V);l.obj.getWorldQuaternion(Q);N.set(0,0,1).applyQuaternion(Q);D2.copy(cam.position).sub(V);const hid=N.dot(D2)<0;
+    const f=Object.keys(NV).find(k=>Math.abs(N.x-NV[k][0])+Math.abs(N.y-NV[k][1])+Math.abs(N.z-NV[k][2])<.5);
+    const txt=l.face?`${l.text}（${FACEJP[f]||''}）`:l.text;
+    if(hid!==l.hid||txt!==l.txt){l.hid=hid;l.txt=txt;l.d.className=l.cls+(hid?' hid':'');l.d.textContent=txt}
+    V.multiplyScalar(1.13).project(cam);
+    // ラベルは画面からはみ出さないように左右を詰める
+    const hw=(l.d.offsetWidth||60)/2+6;const x=Math.min(W-hw,Math.max(hw,(V.x+1)/2*W));
+    l.d.style.transform=`translate(${x}px,${(1-V.y)/2*H}px) translate(-50%,-50%)`});
+  ren.render(scene,cam);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+const tmp=new THREE.Color(),dimC=new THREE.Color(DIM);
+const setTone=(s,t)=>{s.mat.color.copy(dimC).lerp(tmp.set(COL[s.c]),t)};
+function clearMarks(){glow.forEach(m=>m.emissive.setRGB(0,0,0));glow=[];labels=[];lblLayer.textContent=''}
+const tint=(hex,t)=>{const n=parseInt(hex.slice(1),16),c=s=>Math.round(((n>>s)&255)*t+255*(1-t));return`rgb(${c(16)},${c(8)},${c(0)})`};
+function label(s,text,cls,face,bg){const d=document.createElement('div');d.className='lbl'+(cls?' '+cls:'');if(bg)d.style.background=bg;lblLayer.append(d);labels.push({obj:s.mesh,d,text,face,cls:d.className,hid:null,txt:null})}
+
+// ---------- 出題 ----------
+// 練習の種類（ビルド時に corner / edge を埋め込む）
+const KIND='/*KIND*/',EDGE=KIND==='edge';
+const BUF=EDGE?'UF':'UFR',SK=EDGE?'cde-':'cd-';
+const CASES=EDGE?BLD.edgeCases():BLD.cornerCases();
+let cur=null,t0=0,timerOn=false,busy=false,seen=0,failedNow=false;
+let stats=store.get(SK+'stats',{});
+let showAlg=store.get(SK+'showalg',false);
+const key=c=>c.a+'>'+c.b;
+const homeColor=n=>({U:'W',D:'Y',F:'G',B:'B',R:'R',L:'O'})[String(n)[0]];
+// 記法を読みやすく: 「:」「,」の前後に空白
+const fmtNt=n=>String(n).replace(/\s*:\s*/g,' : ').replace(/\s*,\s*/g,', ').replace(/\s*\/\s*/g,' / ');
+function pick(){const wts=CASES.map(c=>{const s=stats[key(c)];return s?1+s.miss*12/Math.max(1,s.n)+(s.n<3?1:0):3});
+  let r=Math.random()*wts.reduce((a,b)=>a+b,0);for(let i=0;i<CASES.length;i++){r-=wts[i];if(r<=0)return CASES[i]}return CASES[CASES.length-1]}
+function showCase(){S=solved();sync();clearMarks();meshes.forEach(g=>g.userData.st.forEach(s=>s.mat.color.set(DIM)));
+  S.forEach((c,k)=>{if(c.st.length===1)setTone(meshes[k].userData.st[0],.32)});
+  const mark=(n,t,cls,face,bg)=>{const at=stickerAt(S,n);meshes[at[0]].userData.st.forEach(s=>setTone(s,.5));const st=meshes[at[0]].userData.st[at[1]];setTone(st,1);glow.push(st.mat);label(st,t,cls,face,bg)};
+  mark(BUF,'バッファ','buf',false);mark(cur.a,'1','',true,tint(COL[homeColor(cur.a)],.35));mark(cur.b,'2','',true,tint(COL[homeColor(cur.b)],.35))}
+function renderQ(){$('q').innerHTML=`<span class="buf">${BUF}</span><span class="ar">→</span><span><span class="sw" style="background:${COL[homeColor(cur.a)]}"></span>${esc(cur.a)}</span><span class="ar">→</span><span><span class="sw" style="background:${COL[homeColor(cur.b)]}"></span>${esc(cur.b)}</span>`}
+// A:B（= A B A'）のセットアップ A を切り出す。A のない記法は null
+function setupOf(n){const i=String(n||'').indexOf(':');return i<0?null:{a:n.slice(0,i).trim(),b:n.slice(i+1).trim()}}
+// 見本で回す手：記法があれば展開形（手順表の手順と同じ動きであることは確認済み）
+function demoOf(c){if(!c.notation)return{toks:c.alg.split(/\s+/).filter(Boolean),setup:0};const sp=setupOf(c.notation);
+  return{toks:BLD.expandNotation(c.notation),setup:sp?BLD.expandNotation(sp.a).length:0}}
+function renderAlg(){const sp=cur&&cur.notation?setupOf(cur.notation):null,d=cur?demoOf(cur):null;
+  $('nt').innerHTML=!cur?'':sp?`<span class="su">${esc(fmtNt(sp.a))}</span> : ${esc(fmtNt(sp.b))}`:esc(fmtNt(cur.notation||cur.alg));
+  $('ex').innerHTML=!cur||!cur.notation?'':d.setup?`<span class="su">${esc(d.toks.slice(0,d.setup).join(' '))}</span>　${esc(d.toks.slice(d.setup).join(' '))}`:esc(d.toks.join(' '));
+  const open=showAlg||failedNow;$('alg').hidden=!open;$('tools').hidden=open;$('bAlg').setAttribute('aria-expanded',open);if(!busy)$('chips').textContent=''}
+function next(){stopPause();if(busy)return;cur=pick();seen++;failedNow=false;$('count').textContent=`${seen} / ${CASES.length}`;
+  renderQ();renderAlg();showCase();$('bOk').disabled=$('bNg').disabled=false;t0=performance.now();timerOn=true}
+function tick(){if(timerOn){const s=(performance.now()-t0)/1000;$('timer').innerHTML=`<b>${Math.floor(s)}</b><span>.${Math.floor(s*10)%10} 秒</span>`}requestAnimationFrame(tick)}tick();
+function record(ok){const k=key(cur),s=stats[k]||{n:0,miss:0,times:[]};s.n++;if(!ok)s.miss++;if(ok)s.times=[...s.times,+((performance.now()-t0)/1000).toFixed(2)].slice(-5);stats[k]=s;store.set(SK+'stats',stats);timerOn=false}
+$('bNext').onclick=next;
+$('bOk').onclick=()=>{stopPause();if(!cur||$('bOk').disabled||busy)return;record(true);$('bOk').disabled=$('bNg').disabled=true;setTimeout(next,280)};
+$('bNg').onclick=()=>{stopPause();if(!cur||$('bNg').disabled||busy)return;record(false);$('bOk').disabled=$('bNg').disabled=true;setTimeout(next,280)};
+// 手順の開閉はブラウザに保存して次の問題にも引き継ぐ
+$('bAlg').onclick=()=>{showAlg=true;store.set(SK+'showalg',true);renderAlg()};
+$('bAlgClose').onclick=()=>{showAlg=false;failedNow=false;store.set(SK+'showalg',false);renderAlg()};
+// ---------- 設定（持ち方）----------
+function drawSet(){const row=(id,sel,dis)=>{$(id).innerHTML=Object.keys(RAW).map(c=>`<button data-c="${c}" aria-label="${RAWJP[c]}" aria-pressed="${c===sel}" ${dis(c)?'disabled':''} style="background:${RAW[c]}"></button>`).join('')};
+  row('setU',HOLD.U,()=>false);row('setF',HOLD.F,c=>sameAxis(c,HOLD.U));
+  $('setNow').textContent=`${RAWJP[FC.U]}上・${RAWJP[FC.F]}手前`;
+  $('setRest').innerHTML=[['右','R'],['左','L'],['下','D'],['奥','B']].map(([j,f])=>`<span><i style="background:${RAW[FC[f]]}"></i>${j}＝${RAWJP[FC[f]]}</span>`).join('')}
+function setHold(h){if(busy)return;applyHold(h);store.set('cd-hold',h);drawSet();if(cur){renderQ();showCase()}}
+$('setU').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const u=b.dataset.c;let f=HOLD.F;
+  if(sameAxis(u,f))f=Object.keys(RAW).find(c=>!sameAxis(c,u));setHold({U:u,F:f})});
+$('setF').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||b.disabled)return;setHold({U:HOLD.U,F:b.dataset.c})});
+$('bSetReset').onclick=()=>setHold({U:'G',F:'O'});
+$('bSet').onclick=()=>{drawSet();$('set').hidden=false};
+$('bSetClose').onclick=()=>{$('set').hidden=true};
+
+// 視点リセット（標準の向きに戻す）
+const resetView=()=>{tth=VIEWS[0][1];tph=VIEWS[0][2];saveView()};
+$('bView').onclick=resetView;$('bView2').onclick=resetView;
+
+// 手順を 3D で回す。pauseAt 手回したところで止め、▶ で続きを回す（bad 番目の手を赤く）
+let resume=null,playId=0;
+const setDemoBtn=p=>$('bDemo').setAttribute('aria-label',p?'続きを回す':'見本を回す');
+function stopPause(){if(!resume)return;const r=resume;resume=null;playId++;busy=false;$('ps').hidden=true;setDemoBtn(false);r()}
+async function playSeq(seq,bad,pauseAt){if(busy)return;busy=true;const id=++playId;S=solved();sync();clearMarks();
+  const ms=parse(seq).moves,cls=j=>'chip'+(j<pauseAt?' su':'')+(j===bad?' bad':'');
+  $('chips').innerHTML=ms.map((m,i)=>`<span class="${cls(i)}">${esc(m.t)}</span>`).join('');
+  const chips=[...$('chips').children];await new Promise(r=>setTimeout(r,400));
+  for(let k=0;k<ms.length;k++){
+    if(k===pauseAt&&k>0){chips.forEach((c,j)=>c.className=cls(j)+(j<k?' done':''));$('ps').hidden=false;setDemoBtn(true);
+      await new Promise(r=>resume=r);if(id!==playId)return;$('ps').hidden=true;setDemoBtn(false)}
+    chips.forEach((c,j)=>c.className=cls(j)+(j===k?' now':j<k?' done':''));await animMove(ms[k],240);if(id!==playId)return}
+  chips.forEach((c,j)=>c.className=cls(j)+' done');busy=false}
+$('bDemo').onclick=()=>{if(resume){const r=resume;resume=null;r();return}if(!cur)return;const d=demoOf(cur);playSeq(d.toks.join(' '),-1,d.setup)};
+
+document.addEventListener('keydown',e=>{if(!$('set').hidden)return;const k=e.key.toLowerCase();if(k===' '){e.preventDefault();$('bOk').click()}else if(k==='x')$('bNg').click();else if(k==='n')$('bNext').click();else if(k==='a')(($('alg').hidden)?$('bAlg'):$('bAlgClose')).click()});
+next();
+}
+</script>
+</body>
+</html>
