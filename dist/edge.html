@@ -26,6 +26,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <body>
 
 <style>
+.app>*:not(.stage){flex:none}
 .app{height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 14px)}
 .bar{display:flex;justify-content:space-between;align-items:center;min-height:44px}
 .count{font-weight:700;font-size:17px;letter-spacing:.01em}
@@ -47,7 +48,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <div class="timer" id="timer"><b>0</b><span>.0 秒</span></div>
 
 <style>
-.stage{position:relative;flex:1;min-height:200px;margin:4px -16px 0;touch-action:none;-webkit-user-select:none;user-select:none}
+.stage{position:relative;flex:1 1 0;min-height:110px;margin:4px -16px 0;touch-action:none;-webkit-user-select:none;user-select:none}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%}
 .lbls{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .lbl{position:absolute;left:0;top:0;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;color:#111;background:#fff;box-shadow:0 2px 10px #0009}
