@@ -81,6 +81,19 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .act.ok{background:var(--ok)}.act.ng{background:var(--ng)}.act.nx{background:var(--gray)}
 .act:active{transform:scale(.97)}
 .act:disabled{opacity:.45}
+/* 縦が短い画面（ブラウザのバーで高さが減ったスマホなど）では全体を詰める */
+@media (max-height:720px){
+  .app{padding-top:calc(env(safe-area-inset-top) + 4px);padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+  .bar{min-height:36px}
+  .q{font-size:clamp(20px,6vw,24px);margin-top:0}
+  .timer{margin-top:0}.timer b{font-size:30px}.timer span{font-size:18px}
+  .tools{margin-top:6px}.pill{min-height:44px}
+  .alg{margin-top:6px;padding:2px 8px 8px}.alg .hd{min-height:40px}.alg .hd button{width:40px;height:40px}
+  .nt{font-size:clamp(19px,5.6vw,23px);padding-top:2px}.ex{font-size:12px;margin-top:2px}
+  .chips{gap:4px;margin-top:6px}.chip{height:26px;min-width:30px;font-size:13px}
+  .ps{margin-top:6px;font-size:13px}
+  .acts{margin-top:8px;gap:8px}.act{min-height:60px;font-size:15px;gap:2px}.act svg{width:22px;height:22px}
+}
 </style>
   <div class="tools" id="tools">
     <button class="pill" id="bAlg" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>手順<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
