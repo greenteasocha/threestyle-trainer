@@ -273,7 +273,7 @@ function drawSet(){const row=(id,sel,dis)=>{$(id).innerHTML=Object.keys(RAW).map
   row('setU',HOLD.U,()=>false);row('setF',HOLD.F,c=>sameAxis(c,HOLD.U));
   $('setNow').textContent=`${RAWJP[FC.U]}上・${RAWJP[FC.F]}手前`;
   $('setRest').innerHTML=[['右','R'],['左','L'],['下','D'],['奥','B']].map(([j,f])=>`<span><i style="background:${RAW[FC[f]]}"></i>${j}＝${RAWJP[FC[f]]}</span>`).join('')}
-function setHold(h){if(busy)return;applyHold(h);store.set('cd-hold',h);drawSet();if(cur){renderQ();showCase()}}
+function setHold(h){applyHold(h);store.set('cd-hold',h);drawSet();if(cur){renderQ();resetDemo()}}
 $('setU').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const u=b.dataset.c;let f=HOLD.F;
   if(sameAxis(u,f))f=Object.keys(RAW).find(c=>!sameAxis(c,u));setHold({U:u,F:f})});
 $('setF').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b||b.disabled)return;setHold({U:HOLD.U,F:b.dataset.c})});
